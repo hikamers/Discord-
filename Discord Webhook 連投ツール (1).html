@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discord Webhook 連投ツール</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&amp;family=Noto+Sans+JP:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0e0f12;
+    --card: #191b20;
+    --card-soft: #131519;
+    --line: #2b2f37;
+    --line-strong: #3a3f4a;
+    --text: #eef1f6;
+    --muted: #99a1b0;
+    --accent: #5865f2;
+    --accent-soft: #8b95ff;
+    --ok: #57f287;
+    --danger: #ff6b70;
+    --warn: #ffd166;
+    --display: 'M PLUS Rounded 1c', 'Noto Sans JP', sans-serif;
+    --body: 'Noto Sans JP', system-ui, -apple-system, sans-serif;
+    --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(620px 320px at 12% -6%, rgba(88, 101, 242, .22), transparent 70%),
+      radial-gradient(520px 300px at 96% 0%, rgba(235, 69, 158, .10), transparent 70%);
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 800px);
+    margin: 0 auto;
+    padding: 34px 20px 44px;
+  }
+
+  .hero {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 4px;
+  }
+
+  .logo {
+    flex: 0 0 auto;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #7b86ff 0%, #5865f2 55%, #3d47c9 100%);
+    box-shadow: 0 12px 26px -12px rgba(88, 101, 242, .95);
+  }
+
+  .hero h1 {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: .02em;
+    line-height: 1.35;
+  }
+
+  .sub {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+
+  .card {
+    margin-top: 14px;
+    padding: 18px 18px 16px;
+    background-color: var(--card);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, .025), transparent 42%);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 18px 40px -30px rgba(0, 0, 0, .9);
+  }
+
+  label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    color: #c9ced9;
+  }
+
+  input[type="url"],
+  input[type="text"],
+  input[type="number"],
+  textarea {
+    width: 100%;
+    appearance: none;
+    background: #0f1114;
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: var(--body);
+    font-size: 14px;
+    line-height: 1.55;
+    outline: none;
+    transition: border-color .15s ease, box-shadow .15s ease, opacity .15s ease;
+  }
+
+  textarea {
+    min-height: 180px;
+    resize: vertical;
+    line-height: 1.7;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #5e6572;
+  }
+
+  input:focus,
+  textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(88, 101, 242, .22);
+  }
+
+  input[aria-invalid="true"] {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(255, 107, 112, .16);
+  }
+
+  input:disabled,
+  textarea:disabled {
+    opacity: .62;
+    cursor: not-allowed;
+  }
+
+  .err-text {
+    margin: 8px 0 0;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--danger);
+  }
+
+  .form-error { margin: 10px 4px 0; }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .field { flex: 1 1 180px; min-width: 0; }
+  .field.narrow { flex: 0 1 150px; }
+
+
+
+  details.override {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+  }
+
+  summary {
+    width: fit-content;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  summary::-webkit-details-marker { display: none; }
+
+  summary::before {
+    content: '+';
+    display: inline-block;
+    width: 18px;
+    font-weight: 700;
+    color: var(--accent-soft);
+  }
+
+  details[open] summary::before { content: '−'; }
+  summary:hover { color: var(--text); }
+  details[open] summary { margin-bottom: 12px; color: var(--text); }
+
+  .override .row { margin-top: 0; }
+  .override .hint { margin-top: 10px; }
+
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 14px 0 0;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: #c9ced9;
+    cursor: pointer;
+  }
+
+  .check-row input[type="checkbox"] {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .check-row input[type="checkbox"]:disabled { cursor: not-allowed; opacity: .62; }
+
+  .label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .label-row label,
+  .label-row h2 {
+    margin: 0;
+  }
+
+  .label-row h2 {
+    font-family: var(--display);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .02em;
+  }
+
+  .log-caption {
+    font-size: 11px;
+    color: #6c7380;
+  }
+
+  .count {
+    flex: 0 0 auto;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-soft);
+    background: rgba(88, 101, 242, .14);
+    border: 1px solid rgba(88, 101, 242, .3);
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hint {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+
+  .hint code {
+    padding: 1px 5px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: #c9d0ff;
+    background: #0f1114;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+  }
+
+  .warn-text {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.65;
+    color: var(--warn);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 16px;
+    font-family: var(--body);
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    white-space: nowrap;
+    cursor: pointer;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    transition: transform .08s ease, filter .15s ease, background-color .15s ease, border-color .15s ease, opacity .15s ease;
+  }
+
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .42; cursor: not-allowed; }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--accent-soft);
+    outline-offset: 2px;
+  }
+
+  .btn.primary {
+    flex: 1 1 190px;
+    max-width: 260px;
+    padding-inline: 22px;
+    color: #fff;
+    background: linear-gradient(180deg, #6a76ff 0%, #5865f2 100%);
+    box-shadow: 0 10px 24px -10px rgba(88, 101, 242, .9);
+  }
+
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
+
+  .btn.stop {
+    color: #ff9da0;
+    background: rgba(255, 107, 112, .12);
+    border-color: rgba(255, 107, 112, .42);
+  }
+
+  .btn.stop:hover:not(:disabled) { background: rgba(255, 107, 112, .2); }
+
+  .btn.ghost {
+    color: #cfd5e0;
+    background: #21242b;
+    border-color: var(--line);
+  }
+
+  .btn.ghost:hover:not(:disabled) {
+    background: #2a2e37;
+    border-color: var(--line-strong);
+  }
+
+  .status-card { padding: 16px 18px; }
+
+  .status-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  #statusText { transition: color .2s ease; }
+  #statusText.tone-ok { color: var(--ok); }
+  #statusText.tone-error { color: var(--danger); }
+  #statusText.tone-warn { color: var(--warn); }
+
+  #progressText {
+    flex: 0 0 auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .progress {
+    height: 8px;
+    overflow: hidden;
+    background: #0f1114;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+
+  #bar {
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #5865f2, #8b95ff);
+    transition: width .22s ease;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .stat {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    background: var(--card-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  .stat-label {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .stat-value {
+    font-family: var(--display);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-value.is-ok { color: var(--ok); }
+  .stat-value.is-fail { color: var(--danger); }
+  .stat-value.is-skip { color: var(--warn); }
+
+  .log {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 320px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #3b414c transparent;
+  }
+
+  .log::-webkit-scrollbar { width: 8px; }
+  .log::-webkit-scrollbar-thumb { background: #343a45; border-radius: 999px; }
+
+  .log:empty::before {
+    content: 'ログはまだありません';
+    display: block;
+    padding: 18px 12px;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--muted);
+    border: 1px dashed var(--line);
+    border-radius: 10px;
+  }
+
+  .log-item {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: start;
+    padding: 10px 12px;
+    background: var(--card-soft);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--line-strong);
+    border-radius: 10px;
+    animation: rise .18s ease;
+  }
+
+  .log-item.pending { border-left-color: var(--accent); }
+  .log-item.ok { border-left-color: var(--ok); }
+  .log-item.error { border-left-color: var(--danger); }
+  .log-item.skip { border-left-color: var(--warn); }
+
+  .log-index {
+    padding-top: 2px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #6f7787;
+  }
+
+  .log-body { min-width: 0; }
+
+  .log-text {
+    font-size: 13px;
+    line-height: 1.55;
+    color: #e4e8f0;
+    overflow-wrap: anywhere;
+  }
+
+  .log-detail {
+    margin-top: 2px;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  .badge {
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: #242830;
+    color: #b8c0cf;
+  }
+
+  .badge.pending {
+    color: #aeb5ff;
+    background: rgba(88, 101, 242, .15);
+    border-color: rgba(88, 101, 242, .3);
+    animation: pulse 1.1s ease-in-out infinite;
+  }
+
+  .badge.ok {
+    color: var(--ok);
+    background: rgba(87, 242, 135, .12);
+    border-color: rgba(87, 242, 135, .3);
+  }
+
+  .badge.error {
+    color: #ff9da0;
+    background: rgba(255, 107, 112, .12);
+    border-color: rgba(255, 107, 112, .35);
+  }
+
+  .badge.skip {
+    color: var(--warn);
+    background: rgba(255, 209, 102, .1);
+    border-color: rgba(255, 209, 102, .3);
+  }
+
+  .foot {
+    margin: 16px 4px 0;
+    text-align: center;
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: #6c7380;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .45; }
+  }
+
+  @media (max-width: 600px) {
+    .app { padding: 24px 14px 36px; }
+    .hero h1 { font-size: 21px; }
+    .card { padding: 15px 14px; border-radius: 14px; }
+    .field.narrow { flex: 1 1 120px; }
+    .stat { flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; }
+    .stat-value { font-size: 16px; }
+    .actions .btn { flex: 1 1 auto; }
+    .actions .btn.primary { flex: 1 1 100%; max-width: none; }
+    .log-item { grid-template-columns: 30px minmax(0, 1fr) auto; padding: 9px 10px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="hero">
+    <div class="logo" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/></svg>
+    </div>
+    <div>
+      <h1>Discord 連投ツール</h1>
+    </div>
+  </header>
+
+  <section class="card" aria-labelledby="webhookLabel">
+    <label id="webhookLabel" for="webhook">Webhook URL</label>
+    <input id="webhook" type="url" placeholder="https://discord.com/api/webhooks/000000000000000000/xxxxxxxx" autocomplete="off" spellcheck="false" inputmode="url">
+    <p class="err-text" id="urlError" role="alert" hidden></p>
+
+    <div class="row">
+      <div class="field narrow">
+        <label for="interval">送信間隔 (ms)</label>
+        <input id="interval" type="number" min="0" step="100" value="1100" inputmode="numeric">
+      </div>
+      <div class="field narrow">
+        <label for="repeat">繰り返し回数</label>
+        <input id="repeat" type="number" min="0" step="1" value="0" inputmode="numeric">
+      </div>
+      </div>
+    </div>
+
+    <label class="check-row" for="autoStart">
+      <input type="checkbox" id="autoStart">
+      ページを開いたら自動で開始する（URL とメッセージが保存されているとき）
+    </label>
+
+    <details class="override" id="overrideDetails">
+      <summary>送信者を上書き（任意）</summary>
+      <div class="row two">
+        <div class="field">
+          <label for="username">表示名 (username)</label>
+          <input id="username" type="text" maxlength="80" placeholder="例: お知らせボット" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="avatar">アイコン URL (avatar_url)</label>
+          <input id="avatar" type="url" placeholder="https://..." autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <p class="hint">JSON の行で <code>username</code> や <code>avatar_url</code> を指定している場合は、そちらが優先されます。</p>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="messagesLabel">
+    <div class="label-row">
+      <label id="messagesLabel" for="messages">メッセージ（1 行に 1 件）</label>
+      <span class="count" id="count">0 件</span>
+    </div>
+    <textarea id="messages" rows="8" spellcheck="false" placeholder='おはようございます！
+今日の作業予定を共有します
+{"content":"埋め込みも送れます","embeds":[{"title":"お知らせ","description":"JSON 形式の行はそのまま送信されます"}]}'></textarea>
+    <p class="hint">空行は無視されます。行頭が <code>{</code> の行は JSON として送信でき、<code>content</code> のほか <code>embeds</code> や <code>username</code> も指定できます。1 件あたり 2000 文字まで。</p>
+    <p class="warn-text" id="warn" hidden></p>
+  </section>
+
+  <div class="actions">
+    <button class="btn primary" id="start" type="button">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>
+      連投開始
+    </button>
+    <button class="btn stop" id="stop" type="button" disabled>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+      停止
+    </button>
+    <button class="btn ghost" id="test" type="button">先頭 1 件をテスト</button>
+    <button class="btn ghost" id="clear" type="button">ログを消す</button>
+  </div>
+  <p class="err-text form-error" id="formError" role="alert" hidden></p>
+
+  <section class="card status-card" aria-live="polite">
+    <div class="status-head">
+      <span id="statusText">待機中</span>
+      <span id="progressText">0 / 0</span>
+    </div>
+    <div class="progress" role="progressbar" aria-label="送信の進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressWrap">
+      <div id="bar"></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span class="stat-label">成功</span><span class="stat-value is-ok" id="statOk">0</span></div>
+      <div class="stat"><span class="stat-label">失敗</span><span class="stat-value is-fail" id="statFail">0</span></div>
+      <div class="stat"><span class="stat-label">スキップ</span><span class="stat-value is-skip" id="statSkip">0</span></div>
+    </div>
+  </section>
+
+  <section class="card log-card" aria-labelledby="logTitle">
+    <div class="label-row">
+      <h2 id="logTitle">送信ログ</h2>
+      <span class="log-caption">下へ追加されていきます</span>
+    </div>
+    <ol class="log" id="log"></ol>
+  </section>
+
+  <p class="foot">送信はブラウザから Discord へ直接行われます。Webhook URL と入力内容はこのブラウザに保存されます。</p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {
+    webhook: $('webhook'),
+    interval: $('interval'),
+    repeat: $('repeat'),
+    autoStart: $('autoStart'),
+    username: $('username'),
+    avatar: $('avatar'),
+    messages: $('messages'),
+    count: $('count'),
+    warn: $('warn'),
+    urlError: $('urlError'),
+    formError: $('formError'),
+    start: $('start'),
+    stop: $('stop'),
+    test: $('test'),
+    clear: $('clear'),
+    statusText: $('statusText'),
+    progressText: $('progressText'),
+    progressWrap: $('progressWrap'),
+    bar: $('bar'),
+    statOk: $('statOk'),
+    statFail: $('statFail'),
+    statSkip: $('statSkip'),
+    log: $('log'),
+    overrideDetails: $('overrideDetails')
+  };
+
+  var WEBHOOK_RE = /^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/\d+\/[\w-]+\/?(?:\?\S*)?$/;
+  var STORE_KEY = 'discord-webhook-bulk-sender-v1';
+  var MAX_LEN = 2000;
+  var MAX_LOG_ROWS = 500;
+
+  var running = false;
+  var stopRequested = false;
+  var stats = { ok: 0, fail: 0, skip: 0 };
+  var saveTimer = null;
+
+  function previewOf(payload) {
+    var text = '';
+    if (typeof payload.content === 'string' && payload.content.trim()) {
+      text = payload.content;
+    } else if (Array.isArray(payload.embeds) && payload.embeds.length > 0 && payload.embeds[0]) {
+      var embed = payload.embeds[0];
+      var label = embed.title || embed.description || (embed.author && embed.author.name) || '埋め込み';
+      text = '[embed] ' + label;
+    } else {
+      text = JSON.stringify(payload);
+    }
+    text = String(text).replace(/\s+/g, ' ').trim();
+    return text.length > 100 ? text.slice(0, 100) + '…' : text;
+  }
+
+  function parseMessages() {
+    var lines = els.messages.value.split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
+    return lines.map(function (line) {
+      if (line.charAt(0) === '{') {
+        try {
+          var obj = JSON.parse(line);
+          if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+            return { payload: obj, preview: previewOf(obj) };
+          }
+        } catch (err) {
+          /* JSON でなければプレーンテキストとして扱う */
+        }
+      }
+      return { payload: { content: line }, preview: previewOf({ content: line }) };
+    });
+  }
+
+  function buildPayload(item) {
+    var payload = Object.assign({}, item.payload);
+    var username = els.username.value.trim();
+    var avatar = els.avatar.value.trim();
+    if (username && !payload.username) payload.username = username;
+    if (avatar && !payload.avatar_url) payload.avatar_url = avatar;
+    return payload;
+  }
+
+  function parseRepeat() {
+    var v = parseInt(els.repeat.value, 10);
+    if (!Number.isFinite(v) || v < 0) return 0;
+    return Math.floor(v);
+  }
+
+  function updateCount() {
+    var items = parseMessages();
+    els.count.textContent = items.length + ' 件';
+    var tooLong = items.filter(function (item) {
+      return typeof item.payload.content === 'string' && Array.from(item.payload.content).length > MAX_LEN;
+    }).length;
+    if (tooLong > 0) {
+      els.warn.textContent = tooLong + ' 件が 2000 文字を超えています（送信時にスキップされます）。';
+      els.warn.hidden = false;
+    } else {
+      els.warn.hidden = true;
+      els.warn.textContent = '';
+    }
+  }
+
+  function updateStats() {
+    els.statOk.textContent = String(stats.ok);
+    els.statFail.textContent = String(stats.fail);
+    els.statSkip.textContent = String(stats.skip);
+  }
+
+  function updateProgress(done, total, label) {
+    els.progressText.textContent = (label ? label + ' ' : '') + done + ' / ' + total;
+    var pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    els.bar.style.width = pct + '%';
+    els.progressWrap.setAttribute('aria-valuenow', String(pct));
+  }
+
+  function setStatus(text, tone) {
+    els.statusText.textContent = text;
+    els.statusText.className = tone ? 'tone-' + tone : '';
+  }
+
+  function setRunningUI(isRunning) {
+    els.start.disabled = isRunning;
+    els.test.disabled = isRunning;
+    els.clear.disabled = isRunning;
+    els.stop.disabled = !isRunning;
+    [els.webhook, els.interval, els.repeat, els.autoStart, els.username, els.avatar, els.messages].forEach(function (el) {
+      el.disabled = isRunning;
+    });
+  }
+
+  function showUrlError(message) {
+    els.urlError.textContent = message;
+    els.urlError.hidden = false;
+    els.webhook.setAttribute('aria-invalid', 'true');
+  }
+
+  function hideUrlError() {
+    els.urlError.hidden = true;
+    els.urlError.textContent = '';
+    els.webhook.removeAttribute('aria-invalid');
+  }
+
+  function showFormError(message) {
+    els.formError.textContent = message;
+    els.formError.hidden = false;
+  }
+
+  function hideFormError() {
+    els.formError.hidden = true;
+    els.formError.textContent = '';
+  }
+
+  function addLogRow(index, preview) {
+    var li = document.createElement('li');
+    li.className = 'log-item pending';
+
+    var num = document.createElement('span');
+    num.className = 'log-index';
+    num.textContent = String(index);
+
+    var body = document.createElement('div');
+    body.className = 'log-body';
+
+    var text = document.createElement('div');
+    text.className = 'log-text';
+    text.textContent = preview;
+
+    var detail = document.createElement('div');
+    detail.className = 'log-detail';
+    detail.textContent = '送信中…';
+
+    body.append(text, detail);
+
+    var badge = document.createElement('span');
+    badge.className = 'badge pending';
+    badge.textContent = '送信中';
+
+    li.append(num, body, badge);
+    els.log.append(li);
+
+    while (els.log.children.length > MAX_LOG_ROWS) {
+      els.log.removeChild(els.log.firstElementChild);
+    }
+
+    els.log.scrollTop = els.log.scrollHeight;
+
+    return { li: li, detail: detail, badge: badge };
+  }
+
+  function setRowDetail(row, text) {
+    row.detail.textContent = text;
+  }
+
+  function markRow(row, state, detailText) {
+    var labels = { ok: 'OK', error: '失敗', skip: 'スキップ' };
+    row.li.className = 'log-item ' + state;
+    row.badge.className = 'badge ' + state;
+    row.badge.textContent = labels[state] || state;
+    row.detail.textContent = detailText;
+  }
+
+  function wait(ms) {
+    return new Promise(function (resolve) {
+      if (ms <= 0 || stopRequested) {
+        resolve();
+        return;
+      }
+      var startTime = performance.now();
+      var timer = setInterval(function () {
+        if (stopRequested || performance.now() - startTime >= ms) {
+          clearInterval(timer);
+          resolve();
+        }
+      }, 40);
+    });
+  }
+
+  async function sendOne(url, payload, row) {
+    var maxAttempts = 4;
+
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (stopRequested) return { ok: false, stopped: true, detail: '停止しました' };
+
+      var res;
+      try {
+        res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        return { ok: false, detail: '通信に失敗しました（Webhook URL・ネット接続・ブラウザの制限を確認してください）' };
+      }
+
+      if (res.status === 429) {
+        var retryAfter = 1;
+        try {
+          var data = await res.json();
+          if (typeof data.retry_after === 'number') retryAfter = data.retry_after;
+        } catch (err) {
+          /* 既定値を使う */
+        }
+        var waitMs = Math.min(Math.max(retryAfter * 1000, 500) + 150, 30000);
+        setRowDetail(row, '429 レート制限: ' + (waitMs / 1000).toFixed(1) + ' 秒待機して再送 (' + attempt + '/' + maxAttempts + ')');
+        await wait(waitMs);
+
+        if (stopRequested) return { ok: false, stopped: true, detail: '停止しました' };
+        if (attempt < maxAttempts) setRowDetail(row, '再送中… (' + (attempt + 1) + '/' + maxAttempts + ')');
+        continue;
+      }
+
+      if (res.ok) {
+        var note = res.status === 204 ? '送信しました (204 No Content)' : '送信しました (' + res.status + ')';
+        if (attempt > 1) note += '・' + attempt + ' 回目で成功';
+        return { ok: true, detail: note };
+      }
+
+      var detail = 'HTTP ' + res.status;
+      try {
+        var text = await res.text();
+        if (text) {
+          try {
+            var json = JSON.parse(text);
+            detail = res.status + ': ' + (json.message || text.slice(0, 150));
+          } catch (err) {
+            detail = res.status + ': ' + text.slice(0, 150);
+          }
+        }
+      } catch (err) {
+        /* 本文なし */
+      }
+      return { ok: false, detail: detail };
+    }
+
+    return { ok: false, detail: '429 が続いたため送信を断念しました' };
+  }
+
+  function skipItem(row, reason) {
+    stats.skip++;
+    markRow(row, 'skip', reason);
+  }
+
+  async function run(limit) {
+    if (running) return;
+    var isTest = typeof limit === 'number' && limit === 1;
+
+    var url = els.webhook.value.trim();
+    if (!url) {
+      showUrlError('Webhook URL を入力してください。');
+      els.webhook.focus();
+      return;
+    }
+    if (!WEBHOOK_RE.test(url)) {
+      showUrlError('形式が正しくありません。https://discord.com/api/webhooks/... の URL を貼り付けてください。');
+      els.webhook.focus();
+      return;
+    }
+    hideUrlError();
+
+    var items = parseMessages();
+    if (items.length === 0) {
+      showFormError('メッセージを入力してください（1 行に 1 件）。');
+      els.messages.focus();
+      return;
+    }
+    hideFormError();
+
+    var parsedInterval = parseFloat(els.interval.value);
+    var interval = Number.isFinite(parsedInterval) ? Math.max(0, Math.round(parsedInterval)) : 1100;
+    var repeatSetting = parseRepeat();
+    var maxRounds = isTest ? 1 : repeatSetting;
+    var targets = isTest ? items.slice(0, 1) : items;
+    var totalPlanned = maxRounds > 0 ? targets.length * maxRounds : 0;
+
+    running = true;
+    stopRequested = false;
+    stats = { ok: 0, fail: 0, skip: 0 };
+    els.log.innerHTML = '';
+    updateStats();
+    updateProgress(0, targets.length, isTest ? '' : '1 周目');
+    setRunningUI(true);
+    setStatus(isTest ? 'テスト送信しています…' : '送信を開始しています…');
+
+    var totalDone = 0;
+    var round = 0;
+    var lastCompletedRound = 0;
+
+    rounds:
+    while (!stopRequested) {
+      if (maxRounds > 0 && round >= maxRounds) break;
+      round++;
+
+      if (round > 1) {
+        setStatus('待機中… ' + round + ' 周目の開始を待っています');
+        await wait(interval);
+        if (stopRequested) break;
+      }
+
+      var roundLabel = maxRounds > 0 ? round + '/' + maxRounds + ' 周目' : round + ' 周目';
+
+      for (var i = 0; i < targets.length; i++) {
+        if (stopRequested) break rounds;
+
+        var item = targets[i];
+        var payload = buildPayload(item);
+        var row = addLogRow(totalDone + 1, item.preview);
+        setStatus('送信中… ' + roundLabel + ' (' + (i + 1) + ' / ' + targets.length + ')');
+
+        var charCount = typeof payload.content === 'string' ? Array.from(payload.content).length : 0;
+        var hasContent = typeof payload.content === 'string' && payload.content.length > 0;
+        var hasExtras =
+          (Array.isArray(payload.embeds) && payload.embeds.length > 0) ||
+          (Array.isArray(payload.components) && payload.components.length > 0) ||
+          (payload.poll && typeof payload.poll === 'object');
+
+        if (charCount > MAX_LEN) {
+          skipItem(row, 'content が 2000 文字を超えています（' + charCount + ' 文字）');
+        } else if (!hasContent && !hasExtras) {
+          skipItem(row, 'content が空で、embeds もありません');
+        } else {
+          var result = await sendOne(url, payload, row);
+          if (result.ok) {
+            stats.ok++;
+            markRow(row, 'ok', result.detail);
+          } else if (result.stopped) {
+            stats.skip++;
+            markRow(row, 'skip', result.detail);
+          } else {
+            stats.fail++;
+            markRow(row, 'error', result.detail);
+          }
+        }
+
+        totalDone++;
+        updateStats();
+        if (maxRounds > 0) {
+          updateProgress(totalDone, totalPlanned);
+        } else {
+          updateProgress(i + 1, targets.length, round + ' 周目');
+        }
+
+        if (stopRequested) break rounds;
+
+        if (i < targets.length - 1) {
+          setStatus('待機中… ' + roundLabel + ' 次のメッセージへ');
+          await wait(interval);
+        }
+      }
+
+      lastCompletedRound = round;
+    }
+
+    running = false;
+    setRunningUI(false);
+
+    if (stopRequested) {
+      setStatus('停止しました（' + totalDone + ' 件送信、' + lastCompletedRound + ' 周完了）', 'warn');
+    } else if (isTest) {
+      if (stats.fail === 0 && stats.skip === 0) {
+        setStatus('テスト送信が完了しました', 'ok');
+      } else {
+        setStatus('テスト送信: 成功 ' + stats.ok + ' / 失敗 ' + stats.fail + ' / スキップ ' + stats.skip, stats.fail ? 'error' : 'warn');
+      }
+    } else if (stats.fail === 0 && stats.skip === 0) {
+      setStatus(maxRounds + ' 周・' + stats.ok + ' 件すべて送信しました', 'ok');
+    } else {
+      setStatus('完了: 成功 ' + stats.ok + ' / 失敗 ' + stats.fail + ' / スキップ ' + stats.skip, 'error');
+    }
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        webhook: els.webhook.value,
+        interval: els.interval.value,
+        repeat: els.repeat.value,
+        autoStart: els.autoStart.checked,
+        messages: els.messages.value,
+        username: els.username.value,
+        avatar: els.avatar.value
+      }));
+    } catch (err) {
+      /* 保存できない環境では無視 */
+    }
+  }
+
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveSettings, 250);
+  }
+
+  function restoreSettings() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (typeof data.webhook === 'string') els.webhook.value = data.webhook;
+      if (data.interval !== undefined && data.interval !== null && data.interval !== '') els.interval.value = data.interval;
+      if (typeof data.repeat === 'string') els.repeat.value = data.repeat;
+      if (data.autoStart === true) els.autoStart.checked = true;
+      if (typeof data.messages === 'string') els.messages.value = data.messages;
+      if (typeof data.username === 'string') els.username.value = data.username;
+      if (typeof data.avatar === 'string') els.avatar.value = data.avatar;
+    } catch (err) {
+      /* 復元できない環境では無視 */
+    }
+  }
+
+  function tryAutoStart() {
+    if (running || !els.autoStart.checked) return;
+    var url = els.webhook.value.trim();
+    if (!WEBHOOK_RE.test(url)) return;
+    if (parseMessages().length === 0) return;
+    run();
+  }
+
+  els.start.addEventListener('click', function () { run(); });
+  els.test.addEventListener('click', function () { run(1); });
+
+  els.stop.addEventListener('click', function () {
+    if (!running) return;
+    stopRequested = true;
+    els.stop.disabled = true;
+    setStatus('停止しています…', 'warn');
+  });
+
+  els.clear.addEventListener('click', function () {
+    if (running) return;
+    els.log.innerHTML = '';
+    stats = { ok: 0, fail: 0, skip: 0 };
+    updateStats();
+    updateProgress(0, 0);
+    setStatus('待機中');
+  });
+
+  [els.webhook, els.interval, els.repeat, els.username, els.avatar, els.messages].forEach(function (el) {
+    el.addEventListener('input', function () {
+      if (el === els.messages) {
+        updateCount();
+        hideFormError();
+      }
+      if (el === els.repeat) hideFormError();
+      if (el === els.webhook) hideUrlError();
+      scheduleSave();
+    });
+  });
+
+  els.autoStart.addEventListener('change', scheduleSave);
+
+  els.interval.addEventListener('blur', function () {
+    if (!els.interval.value.trim()) {
+      els.interval.value = '1100';
+      scheduleSave();
+    }
+  });
+
+  els.repeat.addEventListener('blur', function () {
+    if (!els.repeat.value.trim()) {
+      els.repeat.value = '0';
+      scheduleSave();
+    }
+  });
+
+  els.messages.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (!running) run();
+    }
+  });
+
+  els.webhook.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!running) run();
+    }
+  });
+
+  restoreSettings();
+  if (els.username.value.trim() || els.avatar.value.trim()) {
+    els.overrideDetails.open = true;
+  }
+  updateCount();
+  setRunningUI(false);
+  setStatus('待機中');
+
+  if (els.autoStart.checked) {
+    setTimeout(tryAutoStart, 350);
+  }
+})();
+</script>
+</body>
+</html>
